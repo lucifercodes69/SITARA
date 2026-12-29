@@ -6,7 +6,7 @@ import Workspace from './pages/Workspace'
 import { TextTool, ZipCreate, ZipExtract, Qr } from './pages/LocalTools'
 import { TOOLS, CATEGORIES, search, type Tool, type Category } from './tools'
 import { startCursorEffects, wipeTheme } from './lib/fx'
-import { useStored, EMPTY, NO_ACTIVITY, outputs, download, type Activity } from './lib/store'
+import { useStored, API, EMPTY, NO_ACTIVITY, outputs, download, type Activity } from './lib/store'
 
 const VIEWS = { text: TextTool, zip: ZipCreate, unzip: ZipExtract, qr: Qr }
 const ICON = { pdf: FileText, image: Image, document: Files, archive: Archive, code: QrCode }
@@ -85,7 +85,7 @@ function Dashboard() {
   const [filter, setFilter] = useState<Category | 'all'>('all')
   const [recent] = useStored<string[]>('recent', EMPTY)
   const [server, setServer] = useState<boolean>()
-  useEffect(() => { fetch('/api/health').then(r => setServer(r.ok), () => setServer(false)) }, [])
+  useEffect(() => { fetch(`${API}/api/health`).then(r => setServer(r.ok), () => setServer(false)) }, [])
   const hour = new Date().getHours()
   const match = (t: Tool) => filter === 'all' || t.cat === filter
   const byId = (ids: string[]) => ids.map(id => TOOLS.find(t => t.id === id)!).filter(Boolean)
@@ -171,7 +171,7 @@ function Layout() {
       <button className="glass burger" aria-label="Open menu" onClick={() => setOpen(true)}><Menu /></button>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <nav className={`glass sidebar ${open ? 'open' : ''}`}>
-        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v1.5</small></Link>
+        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v1.6</small></Link>
         {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end title={label}>{({ isActive }) => <>
           {isActive && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ duration: .5, ease: [.32, .72, 0, 1] }} />}
           <Icon size={18} /><span className="label">{label}</span></>}</NavLink>)}
