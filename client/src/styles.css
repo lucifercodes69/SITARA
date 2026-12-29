@@ -49,8 +49,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .nav-pill { position: absolute; inset: 0; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 main { position: relative; overflow: clip; min-height: 100vh; }
 html { scrollbar-gutter: stable; }
-.sliding .page { pointer-events: none; will-change: transform; }
-/* Blur over the soft background is barely visible, so skipping it while moving keeps frames smooth. */
+.sliding .page { pointer-events: none; will-change: opacity; }
+/* Blur over the soft background is barely visible, so skipping it while fading keeps frames smooth. */
 .sliding .page .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .page { width: 100%; }
 .sidebar > a.brand { color: var(--text); font-weight: 800; font-size: 1.1rem; margin-bottom: 1rem; padding: .25rem; }
