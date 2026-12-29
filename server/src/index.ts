@@ -14,6 +14,22 @@ if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PRO
 const MAX_MB = Number(process.env.MAX_FILE_MB ?? 50)
 const MAX_TOTAL_MB = Number(process.env.MAX_TOTAL_MB ?? 200)
 
+// Lets a separately hosted front end (ALLOWED_ORIGIN, comma separated) call this server from the browser.
+const ORIGINS = (process.env.ALLOWED_ORIGIN ?? '').split(',').map(s => s.trim()).filter(Boolean)
+app.use('/api', (req, res, next) => {
+  const origin = req.headers.origin
+  res.vary('Origin')
+  if (origin && ORIGINS.includes(origin)) {
+    res.set({
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Expose-Headers': 'X-File-Name, X-Original-Size, X-Note, X-Not-Reduced',
+    })
+    if (req.method === 'OPTIONS')
+      return res.set({ 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '600' }).status(204).end()
+  }
+  next()
+})
+
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false }))
 
 // Each request gets its own temp folder, removed when the request ends.

@@ -16,6 +16,8 @@ export function useStored<T>(k: string, d: T) {
   return [v, (fn: (v: T) => T) => write(k, d, fn)] as const
 }
 export const EMPTY: string[] = []
+// Empty when the server serves the site itself; set by netlify.toml when the site is hosted separately.
+export const API: string = import.meta.env.VITE_API_URL ?? ''
 
 export interface Activity { id: string; file: string; tool: string; date: number; status: 'Completed' | 'Failed' }
 export const NO_ACTIVITY: Activity[] = []
@@ -40,7 +42,7 @@ export function processFiles(op: string, files: File[], options: object, onUploa
     const x = new XMLHttpRequest(), body = new FormData()
     body.append('options', JSON.stringify(options))
     files.forEach(f => body.append('files', f))
-    x.open('POST', `/api/process/${op}`)
+    x.open('POST', `${API}/api/process/${op}`)
     x.responseType = 'blob'
     x.upload.onprogress = e => e.lengthComputable && onUpload(e.loaded / e.total)
     x.onload = async () => {
