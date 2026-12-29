@@ -1,6 +1,6 @@
 {
   "name": "multitools",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "",
   "scripts": {
     "dev:server": "tsx watch server/src/index.ts",

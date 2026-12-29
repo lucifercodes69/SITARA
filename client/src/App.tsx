@@ -124,22 +124,11 @@ function ToolPage() {
   return <View key={tool.id} tool={tool} />
 }
 
-// Position in the sidebar decides which way pages slide. Tool pages sit after all of them, in catalogue order.
-const ORDER = ['/', '/all', ...Object.keys(CATEGORIES).map(c => `/category/${c}`), '/recent', '/my-tools', '/favorites', '/settings']
-const rank = (path: string) => {
-  const i = ORDER.indexOf(path)
-  return i >= 0 ? i : ORDER.length + TOOLS.findIndex(t => path === `/tool/${t.id}`)
-}
-interface Slide { dir: number; scroll: number; h: number }
-// Each page is clipped to one screen while it moves, so long pages never overlap each other.
-const screenOf = (top: number, h: number) => `inset(${top}px -40px calc(100% - ${top + h}px) -40px)`
-const move = (y: number) => `translate3d(0px, ${y}px, 0px)`
-const SLIDE = {
-  // dir 1 = moved down the list: pages travel upwards. dir -1: pages travel downwards.
-  enter: ({ dir, h }: Slide) => ({ transform: move(dir * h), clipPath: screenOf(0, h) }),
-  center: ({ h }: Slide) => ({ transform: move(0), clipPath: screenOf(0, h), transitionEnd: { transform: 'none', clipPath: 'none' } }),
-  // The old page keeps the scroll position it had while it slides away.
-  exit: ({ dir, scroll, h }: Slide) => ({ transform: [move(-scroll), move(-scroll - dir * h)], clipPath: [screenOf(scroll, h), screenOf(scroll, h)] }),
+// Pages cross-fade. The old page keeps its scroll position while it fades out.
+const FADE = {
+  enter: { opacity: 0 },
+  center: { opacity: 1, transition: { duration: .45, delay: .12, ease: [.4, 0, .2, 1] as const } },
+  exit: (scroll: number) => ({ opacity: 0, y: [-scroll, -scroll], transition: { opacity: { duration: .25, ease: [.4, 0, .2, 1] as const }, y: { duration: 0 } } }),
 }
 
 function Layout() {
@@ -155,14 +144,14 @@ function Layout() {
     wipeTheme(next, () => setTheme(() => next), e.currentTarget)
   }
   useEffect(() => { setOpen(false) }, [pathname])
-  const [slide, setSlide] = useState({ path: pathname, dir: 1, scroll: 0, h: innerHeight })
-  if (slide.path !== pathname) setSlide({ path: pathname, dir: rank(pathname) > rank(slide.path) ? 1 : -1, scroll: scrollY, h: innerHeight })
-  const first = useRef(slide.path)
+  const [page, setPage] = useState({ path: pathname, scroll: 0 })
+  if (page.path !== pathname) setPage({ path: pathname, scroll: scrollY })
+  const first = useRef(page.path)
   useLayoutEffect(() => {
     scrollTo(0, 0)
-    // While pages move, costly effects are paused (see .sliding in styles.css and fx.tsx).
-    if (slide.path !== first.current) { first.current = ''; document.documentElement.classList.add('sliding') }
-  }, [slide.path])
+    // While pages change, costly effects are paused (see .sliding in styles.css and fx.tsx).
+    if (page.path !== first.current) { first.current = ''; document.documentElement.classList.add('sliding') }
+  }, [page.path])
   const links: [string, string, typeof Menu][] = [['/', 'Dashboard', LayoutDashboard], ['/all', 'All Tools', Grid3x3], ...(Object.keys(CATEGORIES) as Category[]).map(c => [`/category/${c}`, CATEGORIES[c], ICON[c]] as [string, string, typeof Menu]),
     ['/recent', 'Recent Files', History], ['/my-tools', 'My Tools', Bookmark], ['/favorites', 'Favorites', Heart], ['/settings', 'Settings', Settings]]
   return (
@@ -171,7 +160,7 @@ function Layout() {
       <button className="glass burger" aria-label="Open menu" onClick={() => setOpen(true)}><Menu /></button>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <nav className={`glass sidebar ${open ? 'open' : ''}`}>
-        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v1.6</small></Link>
+        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v1.7</small></Link>
         {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end title={label}>{({ isActive }) => <>
           {isActive && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ duration: .5, ease: [.32, .72, 0, 1] }} />}
           <Icon size={18} /><span className="label">{label}</span></>}</NavLink>)}
@@ -187,8 +176,8 @@ function Layout() {
         </AnimatePresence>
       </button>
       <main>
-        <AnimatePresence mode="popLayout" initial={false} custom={slide}>
-        <motion.div key={pathname} className="page" custom={slide} variants={SLIDE} initial="enter" animate="center" exit="exit" transition={{ duration: .65, ease: [.65, 0, .25, 1] }}
+        <AnimatePresence mode="popLayout" initial={false} custom={page.scroll}>
+        <motion.div key={pathname} className="page" custom={page.scroll} variants={FADE} initial="enter" animate="center" exit="exit"
           onAnimationComplete={name => { if (name === 'center') document.documentElement.classList.remove('sliding') }}>
           <Routes location={route}>
             <Route path="/" element={<Dashboard />} />

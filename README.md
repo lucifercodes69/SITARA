@@ -1,7 +1,8 @@
-# MultiTools v1.6
+# MultiTools v1.7
 
 ## Changes
 
+- **v1.7**: pages change with a smooth fade instead of sliding.
 - **v1.6**: website can be hosted on Netlify while the Render server does the processing (`netlify.toml`, `ALLOWED_ORIGIN`).
 - **v1.5**: pages slide up or down following sidebar order; lighter effects for smoother motion.
 - **v1.4**: pages swipe left or right following sidebar order; smoother theme, sidebar and magnetic motion.
