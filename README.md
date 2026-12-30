@@ -1,7 +1,8 @@
-# MultiTools v2.0
+# MultiTools v2.1
 
 ## Changes
 
+- **v2.1**: the website can be installed as an app from the browser address bar.
 - **v2.0**: Windows desktop app with all engines included; works offline.
 - **v1.9**: Annotate PDF (highlight, text, draw, box, line, arrow).
 - **v1.8**: 24 more tools (PDF editing, OCR, PDF to Office, CSV/Excel/JSON/XML, cropper, metadata, QR and barcode readers, file splitter).
