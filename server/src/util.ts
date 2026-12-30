@@ -19,11 +19,12 @@ const BIN: Record<string, string | undefined> = {
   gs: process.env.GS_PATH ?? (win ? 'gswin64c' : 'gs'),
   qpdf: process.env.QPDF_PATH ?? 'qpdf',
   libreoffice: process.env.SOFFICE_PATH ?? (win ? 'soffice' : 'libreoffice'),
+  tesseract: process.env.TESSERACT_PATH ?? 'tesseract',
 }
 
 export function run(cmd: string, args: string[], okCodes = [0]) {
   return new Promise<{ code: number; stdout: string }>((resolve, reject) => {
-    execFile(BIN[cmd] ?? cmd, args, { timeout: 180_000, maxBuffer: 20 * 1024 * 1024 }, (err: any, stdout, stderr) => {
+    execFile(BIN[cmd] ?? cmd, args, { timeout: Number(process.env.CMD_TIMEOUT_MS ?? 180_000), maxBuffer: 20 * 1024 * 1024 }, (err: any, stdout, stderr) => {
       const code = err ? (typeof err.code === 'number' ? err.code : -1) : 0
       if (err?.code === 'ENOENT') return reject(new UserError(`"${cmd}" is not installed on the server.`))
       if (err?.killed) return reject(new UserError('Processing took too long and was stopped.'))

@@ -16,6 +16,7 @@ export function useStored<T>(k: string, d: T) {
   return [v, (fn: (v: T) => T) => write(k, d, fn)] as const
 }
 export const EMPTY: string[] = []
+export const DESKTOP = navigator.userAgent.includes('Electron')
 // Empty when the server serves the site itself; set by netlify.toml when the site is hosted separately.
 export const API: string = import.meta.env.VITE_API_URL ?? ''
 

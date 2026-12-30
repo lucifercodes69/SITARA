@@ -1,3 +1,8 @@
 node_modules
 client/dist
 .env
+desktop/node_modules
+desktop/server
+desktop/client
+desktop/engines
+desktop/release

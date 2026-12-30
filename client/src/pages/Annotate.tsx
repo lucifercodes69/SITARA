@@ -4,7 +4,7 @@ import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { Highlighter, Type, Pencil, Square, Minus, ArrowUpRight, Undo2, Trash2, ChevronLeft, ChevronRight, Download, Loader2 } from 'lucide-react'
 import type { Tool } from '../tools'
 import { Dropzone, Shell } from './Workspace'
-import { download, logActivity, processFiles, type Result } from '../lib/store'
+import { DESKTOP, download, logActivity, processFiles, type Result } from '../lib/store'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -127,8 +127,8 @@ export default function Annotate({ tool }: { tool: Tool }) {
 
   return (
     <Shell tool={tool}>
-      <p className="muted small">The page is shown in your browser. The PDF is uploaded only when you save, and the temporary copy is deleted when the request finishes.</p>
-      <Dropzone accept=".pdf" onFiles={f => open(f[0])} label="PDF up to 50 MB" compact={!!doc} action="Open another PDF" />
+      <p className="muted small">{DESKTOP ? 'Everything happens on this computer. Nothing is sent over the internet.' : 'The page is shown in your browser. The PDF is uploaded only when you save, and the temporary copy is deleted when the request finishes.'}</p>
+      <Dropzone accept=".pdf" onFiles={f => open(f[0])} label={`PDF up to ${DESKTOP ? 500 : 50} MB`} compact={!!doc} action="Open another PDF" />
       {error && <p className="glass notice err">{error}</p>}
       {busy && !doc && <p className="glass notice"><Loader2 className="spin" /></p>}
       {doc && <>

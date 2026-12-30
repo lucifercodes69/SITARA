@@ -1,0 +1,87 @@
+name: Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build website
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install engines
+        run: choco install -y --no-progress ghostscript qpdf libreoffice-fresh tesseract
+
+      - name: Collect engines
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Find-Exe($name, $roots) {
+            $hit = Get-ChildItem -Path $roots -Filter $name -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $hit) { throw "$name not found" }
+            $hit.Directory
+          }
+          $gs = Find-Exe gswin64c.exe 'C:\Program Files\gs'
+          $qpdf = Find-Exe qpdf.exe @('C:\Program Files\qpdf*', 'C:\ProgramData\chocolatey\lib\qpdf')
+          $lo = 'C:\Program Files\LibreOffice'
+          $tess = 'C:\Program Files\Tesseract-OCR'
+          $out = 'desktop\engines'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item $gs.Parent.FullName "$out\gs" -Recurse
+          Copy-Item $qpdf.Parent.FullName "$out\qpdf" -Recurse
+          Copy-Item $lo "$out\libreoffice" -Recurse
+          Copy-Item $tess "$out\tesseract" -Recurse
+          foreach ($extra in 'gs\doc', 'gs\examples', 'libreoffice\help', 'libreoffice\readmes', 'libreoffice\share\gallery', 'libreoffice\share\template', 'tesseract\doc') {
+            Remove-Item "$out\$extra" -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          foreach ($lang in 'eng', 'hin') {
+            Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_fast/raw/main/$lang.traineddata" -OutFile "$out\tesseract\tessdata\$lang.traineddata"
+          }
+          # Visual C++ runtime, for PCs that do not have it.
+          foreach ($bin in 'gs\bin', 'qpdf\bin', 'tesseract', 'libreoffice\program') {
+            foreach ($dll in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') {
+              if (-not (Test-Path "$out\$bin\$dll")) { Copy-Item "$env:WINDIR\System32\$dll" "$out\$bin" }
+            }
+          }
+
+      - name: Build installer
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist
+
+      - name: Test the packaged app
+        working-directory: desktop
+        shell: bash
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          node smoke.js release/win-unpacked/MultiTools.exe
+
+      - name: Publish release
+        working-directory: desktop
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="desktop-v$(node -p "require('./package.json').version")"
+          installer=$(ls release/MultiTools-Setup-*.exe)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$installer" --clobber
+          else
+            gh release create "$tag" "$installer" --title "MultiTools for Windows ${tag#desktop-v}" --notes "Offline Windows app. Download the .exe and run it."
+          fi

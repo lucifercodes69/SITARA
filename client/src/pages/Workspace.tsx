@@ -3,10 +3,11 @@ import { motion, animate } from 'motion/react'
 import { Upload, X, RotateCw, ArrowUp, ArrowDown, Download, Check, Loader2, FileText, Plus } from 'lucide-react'
 import JSZip from 'jszip'
 import type { Tool } from '../tools'
-import { processFiles, download, size, logActivity, type Result } from '../lib/store'
+import { DESKTOP, processFiles, download, size, logActivity, type Result } from '../lib/store'
 
 interface Item { id: string; file: File; url?: string; rotate: number; state: 'ready' | 'working' | 'done' | 'error'; upload: number; result?: Result; error?: string }
-const MAX = 50 * 1048576
+const MAX_MB = DESKTOP ? 500 : 50
+const MAX = MAX_MB * 1048576
 
 export function Dropzone({ accept, multiple, label, onFiles, compact, action = 'Add more' }: { accept?: string; multiple?: boolean; label: string; onFiles: (f: File[]) => void; compact?: boolean; action?: string }) {
   const input = useRef<HTMLInputElement>(null)
@@ -78,7 +79,7 @@ export default function Workspace({ tool }: { tool: Tool }) {
     const next = good.map(file => ({ id: crypto.randomUUID(), file, url: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined, rotate: 0, state: 'ready' as const, upload: 0 }))
     setMerged(undefined)
     setItems(l => tool.multiple ? [...l, ...next].slice(0, 100) : next.slice(0, 1))
-    setMessage(good.length < files.length ? `${files.length - good.length} file(s) skipped: unsupported type, empty, or over 50 MB.` : '')
+    setMessage(good.length < files.length ? `${files.length - good.length} file(s) skipped: unsupported type, empty, or over ${MAX_MB} MB.` : '')
   }
   const move = (from: number, to: number) => {
     if (to < 0 || to >= items.length) return
@@ -138,8 +139,8 @@ export default function Workspace({ tool }: { tool: Tool }) {
 
   return (
     <Shell tool={tool}>
-      <p className="muted small">Files are uploaded to this app's server for processing and the temporary copies are deleted when each request finishes.</p>
-      {!items.length && <Dropzone accept={tool.accept} multiple={tool.multiple} onFiles={add} label={`${tool.formats} · up to 50 MB per file, 200 MB per request`} />}
+      <p className="muted small">{DESKTOP ? 'Files are processed on this computer. Nothing is sent over the internet.' : "Files are uploaded to this app's server for processing and the temporary copies are deleted when each request finishes."}</p>
+      {!items.length && <Dropzone accept={tool.accept} multiple={tool.multiple} onFiles={add} label={`${tool.formats} · up to ${MAX_MB} MB per file${DESKTOP ? '' : ', 200 MB per request'}`} />}
       {message && <p className="glass notice" role="status">{message}</p>}
       {!!items.length && <div className="work">
         <div className="stack">
