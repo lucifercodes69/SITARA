@@ -1,7 +1,8 @@
-# MultiTools v1.8
+# MultiTools v1.9
 
 ## Changes
 
+- **v1.9**: Annotate PDF (highlight, text, draw, box, line, arrow).
 - **v1.8**: 24 more tools (PDF editing, OCR, PDF to Office, CSV/Excel/JSON/XML, cropper, metadata, QR and barcode readers, file splitter).
 - **v1.7**: pages change with a smooth fade instead of sliding.
 - **v1.6**: website can be hosted on Netlify while the Render server does the processing (`netlify.toml`, `ALLOWED_ORIGIN`).
@@ -45,13 +46,10 @@ The browser also enforces 50 MB per file (`MAX` in `client/src/pages/Workspace.t
 
 **Working**
 - Images: compress, convert, resize, crop, rotate/flip/grayscale, view and remove metadata
-- PDF: compress, merge, split, organize, protect, unlock, page numbers, watermark, crop, add images, metadata, form filling, OCR (English and Hindi)
+- PDF: compress, merge, split, organize, protect, unlock, annotate, page numbers, watermark, crop, add images, metadata, form filling, OCR (English and Hindi)
 - Conversions: PDF to JPG, text, Word, Excel, PowerPoint; images, Word, Excel, PowerPoint and CSV to PDF
 - Data: CSV, Excel, JSON and XML conversions; split CSV and Excel
 - ZIP create and open, split large files, QR and barcode generate and read, text utilities
-
-**Not built yet**
-- Annotate PDF
 
 **Known limits**
 - BMP is uncompressed, so convert it to another format to shrink it.

@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 import sharp from 'sharp'
 import ExcelJS from 'exceljs'
 import {
-  PDFDocument, PDFName, PDFDict, StandardFonts, rgb, degrees, type PDFPage,
+  PDFDocument, PDFName, PDFDict, StandardFonts, rgb, degrees, BlendMode, LineCapStyle, type PDFPage,
   PDFTextField, PDFCheckBox, PDFDropdown, PDFOptionList, PDFRadioGroup,
 } from 'pdf-lib'
 import { run, stem, clamp, UserError, type Upload, type Output } from './util'
@@ -253,7 +253,43 @@ async function toExcel(f: Upload): Promise<Output> {
   return { data: Buffer.from(await book.xlsx.writeBuffer()), name: `${stem(f.name)}.xlsx`, type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', note: 'Works best with simple tables. Check the columns.' }
 }
 
+/** Draws highlights, notes and shapes. Points arrive measured from the top-left of the page as shown. */
+async function annotate(f: Upload, o: Record<string, any>) {
+  const marks: any[] = Array.isArray(o.marks) ? o.marks : []
+  if (!marks.length) throw new UserError('Add at least one mark first.')
+  if (marks.length > 1000 || marks.reduce((n, m) => n + (m?.points?.length ?? 0), 0) > 50_000) throw new UserError('Too many marks. Save in smaller batches.')
+  const pdf = await open(f)
+  const font = await pdf.embedFont(StandardFonts.Helvetica)
+  latin(() => {
+    for (const m of marks) {
+      const page = pdf.getPage(Math.round(clamp(m?.page, 1, pdf.getPageCount(), 1)) - 1)
+      const v = view(page)
+      const points = (Array.isArray(m?.points) ? m.points : []).map((p: unknown[]) => v.at(clamp(p?.[0], 0, v.W, 0), v.H - clamp(p?.[1], 0, v.H, 0)))
+      if (!points.length) continue
+      const hex = /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#ef4444'
+      const color = rgb(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number])
+      const size = clamp(m.size, 1, 96, 3)
+      const line = (start: { x: number; y: number }, end: { x: number; y: number }) => page.drawLine({ start, end, thickness: size, color, lineCap: LineCapStyle.Round })
+      const [a, b = a] = points
+      const box = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) }
+      if (m.kind === 'text') page.drawText(String(m.text ?? '').slice(0, 200), { ...a, size, font, color, rotate: degrees(v.r) })
+      else if (m.kind === 'highlight') page.drawRectangle({ ...box, color, opacity: .4, blendMode: BlendMode.Multiply })
+      else if (m.kind === 'box') page.drawRectangle({ ...box, borderColor: color, borderWidth: size })
+      else if (m.kind === 'pen') for (let i = 1; i < points.length; i++) line(points[i - 1], points[i])
+      else if (m.kind === 'line' || m.kind === 'arrow') {
+        line(a, b)
+        if (m.kind === 'arrow') {
+          const t = Math.atan2(b.y - a.y, b.x - a.x), head = 6 + size * 2
+          for (const d of [.45, -.45]) line(b, { x: b.x - head * Math.cos(t + d), y: b.y - head * Math.sin(t + d) })
+        }
+      }
+    }
+  })
+  return result(pdf, f, 'annotated', `${marks.length} mark(s) added.`)
+}
+
 export const EDIT_OPS: Record<string, (files: Upload[], o: Record<string, any>, dir: string) => Promise<Output>> = {
+  'pdf-annotate': ([f], o) => annotate(f, o),
   'pdf-numbers': ([f], o) => pageNumbers(f, o),
   'pdf-watermark': ([f], o) => watermark(f, o),
   'pdf-crop': ([f], o) => crop(f, o),
