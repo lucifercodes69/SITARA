@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, Link, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
 import { LayoutDashboard, Grid3x3, FileText, Image, Files, Archive, QrCode, History, Bookmark, Heart, Settings, Menu, PanelLeftClose, Search, X, Sun, Moon, Layers, Minimize2, Plus } from 'lucide-react'
@@ -8,7 +8,10 @@ import { TOOLS, CATEGORIES, search, type Tool, type Category } from './tools'
 import { startCursorEffects, wipeTheme } from './lib/fx'
 import { useStored, API, EMPTY, NO_ACTIVITY, outputs, download, type Activity } from './lib/store'
 
-const VIEWS = { text: TextTool, zip: ZipCreate, unzip: ZipExtract, qr: Qr }
+// The scanner and barcode libraries are large, so these pages load only when opened.
+const more = (name: 'Cropper' | 'ImageMeta' | 'CodeReader' | 'BarcodeMaker' | 'FileSplitter' | 'PdfInspector') => lazy(() => import('./pages/MoreTools').then(m => ({ default: m[name] })))
+const [Cropper, ImageMeta, CodeReader, BarcodeMaker, FileSplitter, PdfInspector] = (['Cropper', 'ImageMeta', 'CodeReader', 'BarcodeMaker', 'FileSplitter', 'PdfInspector'] as const).map(more)
+const VIEWS = { text: TextTool, zip: ZipCreate, unzip: ZipExtract, qr: Qr, crop: Cropper, imgmeta: ImageMeta, reader: CodeReader, barcode: BarcodeMaker, filesplit: FileSplitter, inspect: PdfInspector }
 const ICON = { pdf: FileText, image: Image, document: Files, archive: Archive, code: QrCode }
 
 function ToolCard({ tool }: { tool: Tool }) {
@@ -121,7 +124,7 @@ function ToolPage() {
   useEffect(() => { if (tool) setRecent(l => [tool.id, ...l.filter(x => x !== tool.id)].slice(0, 8)) }, [tool?.id])
   if (!tool) return <div className="stack"><h1>Tool not available</h1><Link to="/" className="accent">Back to dashboard</Link></div>
   const View = tool.kind && tool.kind !== 'process' ? VIEWS[tool.kind] : Workspace
-  return <View key={tool.id} tool={tool} />
+  return <Suspense fallback={<div className="glass skeleton" />}><View key={tool.id} tool={tool} /></Suspense>
 }
 
 // Pages cross-fade. The old page keeps its scroll position while it fades out.
@@ -160,7 +163,7 @@ function Layout() {
       <button className="glass burger" aria-label="Open menu" onClick={() => setOpen(true)}><Menu /></button>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <nav className={`glass sidebar ${open ? 'open' : ''}`}>
-        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v1.7</small></Link>
+        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v1.8</small></Link>
         {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end title={label}>{({ isActive }) => <>
           {isActive && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ duration: .5, ease: [.32, .72, 0, 1] }} />}
           <Icon size={18} /><span className="label">{label}</span></>}</NavLink>)}

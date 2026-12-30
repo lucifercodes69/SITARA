@@ -65,7 +65,7 @@ export default function Workspace({ tool }: { tool: Tool }) {
   const [preview, setPreview] = useState<string>()
   const abort = useRef<AbortController>(null)
   const drag = useRef<number>(null)
-  const combined = tool.op === 'images-to-pdf' || tool.op === 'pdf-merge'
+  const combined = ['images-to-pdf', 'pdf-merge', 'pdf-add-images'].includes(tool.op!)
   const toPdf = tool.op === 'images-to-pdf'
 
   useEffect(() => () => abort.current?.abort(), [])

@@ -3,8 +3,11 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import archiver from 'archiver'
 import { run, stem, clamp, UserError, type Upload, type Output } from './util'
+import { EDIT_OPS } from './pdfedit'
 
 const PDF = 'application/pdf'
+// Import the first 256 CSV columns as text, so leading zeros and long IDs survive.
+const TEXT_COLUMNS = Array.from({ length: 256 }, (_, i) => `${i + 1}/2`).join('/')
 
 async function assertPdf(f: Upload) {
   const h = await open(f.path)
@@ -39,22 +42,29 @@ function zip(entries: { path: string; name: string }[]) {
 }
 
 export async function pdfOp(op: string, files: Upload[], o: Record<string, any>, dir: string): Promise<Output> {
-  const f = files[0]
+  let f = files[0]
   const out = path.join(dir, 'result.pdf')
   const done = async (suffix: string, note?: string): Promise<Output> =>
     ({ data: await readFile(out), name: `${stem(f.name)}-${suffix}.pdf`, type: PDF, note })
 
   if (op === 'office-to-pdf') {
     const ext = path.extname(f.name).toLowerCase()
-    if (!['.doc', '.docx', '.odt', '.rtf', '.xls', '.xlsx', '.ods', '.ppt', '.pptx', '.odp'].includes(ext)) throw new UserError('Unsupported document type.')
+    if (!['.doc', '.docx', '.odt', '.rtf', '.xls', '.xlsx', '.ods', '.ppt', '.pptx', '.odp', '.csv'].includes(ext)) throw new UserError('Unsupported document type.')
     const input = path.join(dir, `doc${ext}`)
     await rename(f.path, input)
-    await run('libreoffice', [`-env:UserInstallation=${pathToFileURL(path.join(dir, 'profile')).href}`, '--headless', '--convert-to', 'pdf', '--outdir', dir, input])
+    // CSV is read as comma-separated UTF-8.
+    await run('libreoffice', [`-env:UserInstallation=${pathToFileURL(path.join(dir, 'profile')).href}`, '--headless', ...(ext === '.csv' ? [`--infilter=CSV:44,34,76,1,${TEXT_COLUMNS}`] : []), '--convert-to', 'pdf', '--outdir', dir, input])
     const data = await readFile(path.join(dir, 'doc.pdf')).catch(() => { throw new UserError('LibreOffice could not convert this document.') })
     return { data, name: `${stem(f.name)}.pdf`, type: PDF, note: 'Layout can differ slightly from Microsoft Office, especially if fonts are missing.' }
   }
 
-  for (const file of files) await assertPdf(file)
+  if (op === 'pdf-add-images') {
+    const isPdf = (x: Upload) => x.name.toLowerCase().endsWith('.pdf')
+    if (files.filter(isPdf).length !== 1) throw new UserError('Add exactly one PDF, plus your images.')
+    files = [...files.filter(isPdf), ...files.filter(x => !isPdf(x))]
+    await assertPdf(files[0])
+  } else for (const file of files) await assertPdf(file)
+  f = files[0]
 
   if (op === 'pdf-merge') {
     if (files.length < 2) throw new UserError('Add at least two PDFs.')
@@ -76,6 +86,8 @@ export async function pdfOp(op: string, files: Upload[], o: Record<string, any>,
 
   const enc = await run('qpdf', ['--is-encrypted', f.path], [0, 2, 3])
   if (enc.code === 0) throw new UserError('This PDF is encrypted. Use Unlock PDF first.')
+
+  if (EDIT_OPS[op]) return EDIT_OPS[op](files, o, dir)
 
   if (op === 'pdf-compress') {
     const lossless = path.join(dir, 'lossless.pdf')

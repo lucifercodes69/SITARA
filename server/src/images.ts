@@ -87,6 +87,13 @@ export async function imageOp(op: string, file: Upload, o: Record<string, any>):
       if (o.grayscale === 'yes') t = t.grayscale()
       return done(await encode(t, target, 92, target === 'png'), 'edited', target, animated ? 'Only the first animation frame was edited.' : undefined)
     }
+    case 'img-crop': {
+      const upright = await sharp(data).rotate().png().toBuffer()
+      const m = await sharp(upright).metadata()
+      const left = Math.round(clamp(o.left, 0, m.width! - 1, 0)), top = Math.round(clamp(o.top, 0, m.height! - 1, 0))
+      const area = { left, top, width: Math.round(clamp(o.width, 1, m.width! - left, m.width!)), height: Math.round(clamp(o.height, 1, m.height! - top, m.height!)) }
+      return done(await encode(sharp(upright).extract(area), target, 92, target === 'png'), 'cropped', target, animated ? 'Only the first animation frame was cropped.' : undefined)
+    }
     case 'img-strip':
       return done(await encode(img, target, 92, ['png', 'webp'].includes(target)), 'clean', target,
         target === 'jpg' || target === 'avif' ? 'Metadata removed. This format was re-encoded at high quality.' : 'Metadata removed.')

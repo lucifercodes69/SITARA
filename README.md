@@ -1,7 +1,8 @@
-# MultiTools v1.7
+# MultiTools v1.8
 
 ## Changes
 
+- **v1.8**: 24 more tools (PDF editing, OCR, PDF to Office, CSV/Excel/JSON/XML, cropper, metadata, QR and barcode readers, file splitter).
 - **v1.7**: pages change with a smooth fade instead of sliding.
 - **v1.6**: website can be hosted on Netlify while the Render server does the processing (`netlify.toml`, `ALLOWED_ORIGIN`).
 - **v1.5**: pages slide up or down following sidebar order; lighter effects for smoother motion.
@@ -19,7 +20,8 @@ File and document tools: React + TypeScript + Vite front end, Express back end.
 2. Install these programs and make sure they are on your PATH:
    - **Ghostscript** (PDF compress, PDF to JPG, PDF to text)
    - **qpdf** (all PDF tools)
-   - **LibreOffice** (Word, Excel and PowerPoint to PDF)
+   - **LibreOffice** (Office and CSV to PDF, PDF to Word and PowerPoint)
+   - **Tesseract** with the English and Hindi language data (OCR PDF only; set it on PATH)
    On Windows, add each program's `bin` or `program` folder to PATH, or set `GS_PATH`, `QPDF_PATH`, `SOFFICE_PATH`.
    Image tools work without any of them.
 3. In this folder:
@@ -42,25 +44,22 @@ The browser also enforces 50 MB per file (`MAX` in `client/src/pages/Workspace.t
 ## Status
 
 **Working**
-- Compress, convert, resize, rotate/flip/grayscale and strip metadata for images, in batches, with ZIP download
-- Images to PDF; compressed images to one PDF
-- PDF compress, merge, split, rotate, reorder, delete, extract, protect, unlock, to JPG, to text
-- Word, Excel, PowerPoint to PDF
-- Word/character counter, case converter, duplicate line remover, whitespace cleaner
-- Create and open ZIP files, QR code generator
+- Images: compress, convert, resize, crop, rotate/flip/grayscale, view and remove metadata
+- PDF: compress, merge, split, organize, protect, unlock, page numbers, watermark, crop, add images, metadata, form filling, OCR (English and Hindi)
+- Conversions: PDF to JPG, text, Word, Excel, PowerPoint; images, Word, Excel, PowerPoint and CSV to PDF
+- Data: CSV, Excel, JSON and XML conversions; split CSV and Excel
+- ZIP create and open, split large files, QR and barcode generate and read, text utilities
 
-**Not built yet** (shown greyed out in the app)
-- PDF to Word, Excel, PowerPoint
-- OCR, page numbers, watermark, crop, add images, metadata editor, annotate, form filling
-- Image cropper, metadata viewer
-- CSV, Excel and XML conversions and splitting
-- Splitting large files, QR scanner, barcode generator and reader
+**Not built yet**
+- Annotate PDF
 
 **Known limits**
 - BMP is uncompressed, so convert it to another format to shrink it.
 - GIF compression usually saves very little.
 - Lossless optimization covers PNG, WebP and AVIF, not JPG.
 - PDF compression depends on content. Image-heavy scans shrink a lot, text-only files barely.
+- PDF to Word, Excel and PowerPoint are approximate. Excel output suits simple tables.
+- OCR is limited to 20 pages (`OCR_MAX_PAGES`). Text added to PDFs (watermark, form fields) supports Latin characters only.
 - Processing progress is real for uploads only. Server processing shows a spinner, not a made-up percentage.
 - Downloads in Recent activity last until the page is reloaded.
 
