@@ -6,10 +6,10 @@ import JSZip from 'jszip'
 import { Download, Loader2 } from 'lucide-react'
 import type { Tool } from '../tools'
 import { Dropzone, Shell } from './Workspace'
-import { download, size, logActivity, processFiles, type Result } from '../lib/store'
+import { DESKTOP, download, size, logActivity, processFiles, type Result } from '../lib/store'
 
 const local = <p className="muted small">Runs entirely in your browser. Nothing is uploaded.</p>
-const uploaded = <p className="muted small">The file is uploaded to the processing server and the temporary copy is deleted when the request finishes.</p>
+const uploaded = <p className="muted small">{DESKTOP ? 'The file is processed on this computer. Nothing is sent over the internet.' : 'The file is uploaded to the processing server and the temporary copy is deleted when the request finishes.'}</p>
 
 function useObjectUrl(file?: File) {
   const [url, setUrl] = useState('')
@@ -262,7 +262,7 @@ export function PdfInspector({ tool }: { tool: Tool }) {
 
   return (
     <Shell tool={tool}>{uploaded}
-      <Dropzone accept=".pdf" onFiles={f => open(f[0])} label="PDF up to 50 MB" />
+      <Dropzone accept=".pdf" onFiles={f => open(f[0])} label={`PDF up to ${DESKTOP ? 500 : 50} MB`} />
       {busy && <p className="glass notice"><Loader2 className="spin" /></p>}
       {error && <p className="glass notice err">{error}</p>}
       {info && <div className="glass panel stack">

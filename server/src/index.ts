@@ -31,7 +31,11 @@ app.use('/api', (req, res, next) => {
   next()
 })
 
-app.use('/api', rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false }))
+// The desktop app sets APP_TOKEN so that other programs and web pages cannot use the local server.
+const APP_TOKEN = process.env.APP_TOKEN
+if (APP_TOKEN) app.use('/api', (req, res, next) =>
+  req.headers.cookie?.split('; ').includes(`mt_token=${APP_TOKEN}`) ? next() : res.status(403).json({ error: 'Not allowed.' }))
+else app.use('/api', rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false }))
 
 // Each request gets its own temp folder, removed when the request ends.
 async function workdir(req: Request, res: Response, next: NextFunction) {
@@ -89,7 +93,7 @@ app.post('/api/process/:op', workdir, upload.array('files'), async (req, res, ne
   } catch (e) { next(e) }
 })
 
-const dist = path.resolve(import.meta.dirname, '../../client/dist')
+const dist = process.env.CLIENT_DIST ?? path.resolve(import.meta.dirname, '../../client/dist')
 app.use(express.static(dist))
 app.get(/^(?!\/api).*/, (_q, res) => res.sendFile(path.join(dist, 'index.html')))
 
@@ -102,4 +106,14 @@ app.use((err: any, _q: Request, res: Response, _n: NextFunction) => {
 })
 
 const port = Number(process.env.PORT ?? 3001)
-app.listen(port, process.env.HOST ?? '127.0.0.1', () => console.log(`MultiTools on http://localhost:${port}`))
+const server = app.listen(port, process.env.HOST ?? '127.0.0.1')
+server.on('listening', () => {
+  const actual = (server.address() as { port: number }).port
+  console.log(`MultiTools on http://localhost:${actual}`)
+  ;(process as any).parentPort?.postMessage({ port: actual })
+})
+// If the desktop app's preferred port is taken, take any free one.
+server.once('error', (e: NodeJS.ErrnoException) => {
+  if (e.code === 'EADDRINUSE' && (process as any).parentPort) server.listen(0, '127.0.0.1')
+  else throw e
+})

@@ -1,7 +1,8 @@
-# MultiTools v1.9
+# MultiTools v2.0
 
 ## Changes
 
+- **v2.0**: Windows desktop app with all engines included; works offline.
 - **v1.9**: Annotate PDF (highlight, text, draw, box, line, arrow).
 - **v1.8**: 24 more tools (PDF editing, OCR, PDF to Office, CSV/Excel/JSON/XML, cropper, metadata, QR and barcode readers, file splitter).
 - **v1.7**: pages change with a smooth fade instead of sliding.
@@ -36,6 +37,10 @@ npm start
 Open http://localhost:3001.
 
 For development, run `npm run dev:server` and `npm run dev:client` in two terminals.
+
+## Windows desktop app
+
+The installer is built by GitHub Actions (`.github/workflows/desktop.yml`) and published under Releases. It runs the same server inside the app, bundles Ghostscript, qpdf, Tesseract and LibreOffice, and needs no internet. Ghostscript is AGPL licensed: check its terms before giving the installer to other people.
 
 ## Settings
 
