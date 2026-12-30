@@ -7,7 +7,7 @@ export interface Field {
 }
 export interface Tool {
   id: string; name: string; desc: string; cat: Category; keywords: string
-  kind?: 'process' | 'text' | 'zip' | 'unzip' | 'qr' | 'crop' | 'imgmeta' | 'reader' | 'barcode' | 'filesplit' | 'inspect'
+  kind?: 'process' | 'text' | 'zip' | 'unzip' | 'qr' | 'crop' | 'imgmeta' | 'reader' | 'barcode' | 'filesplit' | 'inspect' | 'annotate'
   op?: string; accept?: string; formats?: string; multiple?: boolean; fields?: Field[]; popular?: boolean; planned?: boolean
 }
 
@@ -126,7 +126,7 @@ export const TOOLS: Tool[] = [
   own('qr-scan', 'QR Code Scanner', 'Read a QR code from a picture.', 'code', 'reader', 'decode read'),
   own('barcode', 'Barcode Generator', 'Code 128 and EAN-13.', 'code', 'barcode', 'code128 ean13'),
   own('barcode-read', 'Barcode Reader', 'Read a barcode from a picture.', 'code', 'reader', 'decode scan'),
-  t({ id: 'planned-annotate-pdf', name: 'Annotate PDF', desc: 'Not built yet.', cat: 'pdf', keywords: 'highlight draw comment', planned: true }),
+  own('annotate-pdf', 'Annotate PDF', 'Highlight, write and draw on pages.', 'pdf', 'annotate', 'highlight draw comment note arrow sign'),
 ]
 
 export function search(q: string) {

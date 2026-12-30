@@ -48,7 +48,7 @@ const upload = multer({
     destination: (req, _f, cb) => cb(null, (req.res as Response).locals.dir),
     filename: (_r, _f, cb) => cb(null, `in-${crypto.randomUUID()}`), // never use client names on disk
   }),
-  limits: { fileSize: MAX_MB * 1024 * 1024, files: 100, fields: 20 },
+  limits: { fileSize: MAX_MB * 1024 * 1024, files: 100, fields: 20, fieldSize: 5 * 1024 * 1024 },
 })
 
 // Heavy work is limited so a batch can't exhaust the machine.

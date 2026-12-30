@@ -8,7 +8,7 @@ import { processFiles, download, size, logActivity, type Result } from '../lib/s
 interface Item { id: string; file: File; url?: string; rotate: number; state: 'ready' | 'working' | 'done' | 'error'; upload: number; result?: Result; error?: string }
 const MAX = 50 * 1048576
 
-export function Dropzone({ accept, multiple, label, onFiles, compact }: { accept?: string; multiple?: boolean; label: string; onFiles: (f: File[]) => void; compact?: boolean }) {
+export function Dropzone({ accept, multiple, label, onFiles, compact, action = 'Add more' }: { accept?: string; multiple?: boolean; label: string; onFiles: (f: File[]) => void; compact?: boolean; action?: string }) {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   return (
@@ -16,7 +16,7 @@ export function Dropzone({ accept, multiple, label, onFiles, compact }: { accept
       onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
       onDrop={e => { e.preventDefault(); setOver(false); const f = [...e.dataTransfer.files]; onFiles(multiple ? f : f.slice(0, 1)) }}>
       {!compact && <><Upload size={34} className="accent" /><h3>Drop {multiple ? 'files' : 'a file'} here</h3></>}
-      <button className="btn primary" onClick={() => input.current?.click()}>{compact ? <><Plus size={16} /> Add more</> : 'Browse files'}</button>
+      <button className="btn primary" onClick={() => input.current?.click()}>{compact ? <><Plus size={16} /> {action}</> : 'Browse files'}</button>
       {!compact && <p className="muted">{label}</p>}
       <input ref={input} type="file" hidden accept={accept} multiple={multiple} onChange={e => { onFiles([...(e.target.files ?? [])]); e.target.value = '' }} />
     </div>

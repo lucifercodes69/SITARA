@@ -11,7 +11,8 @@ import { useStored, API, EMPTY, NO_ACTIVITY, outputs, download, type Activity } 
 // The scanner and barcode libraries are large, so these pages load only when opened.
 const more = (name: 'Cropper' | 'ImageMeta' | 'CodeReader' | 'BarcodeMaker' | 'FileSplitter' | 'PdfInspector') => lazy(() => import('./pages/MoreTools').then(m => ({ default: m[name] })))
 const [Cropper, ImageMeta, CodeReader, BarcodeMaker, FileSplitter, PdfInspector] = (['Cropper', 'ImageMeta', 'CodeReader', 'BarcodeMaker', 'FileSplitter', 'PdfInspector'] as const).map(more)
-const VIEWS = { text: TextTool, zip: ZipCreate, unzip: ZipExtract, qr: Qr, crop: Cropper, imgmeta: ImageMeta, reader: CodeReader, barcode: BarcodeMaker, filesplit: FileSplitter, inspect: PdfInspector }
+const Annotate = lazy(() => import('./pages/Annotate'))
+const VIEWS = { text: TextTool, zip: ZipCreate, unzip: ZipExtract, qr: Qr, crop: Cropper, imgmeta: ImageMeta, reader: CodeReader, barcode: BarcodeMaker, filesplit: FileSplitter, inspect: PdfInspector, annotate: Annotate }
 const ICON = { pdf: FileText, image: Image, document: Files, archive: Archive, code: QrCode }
 
 function ToolCard({ tool }: { tool: Tool }) {
@@ -163,7 +164,7 @@ function Layout() {
       <button className="glass burger" aria-label="Open menu" onClick={() => setOpen(true)}><Menu /></button>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <nav className={`glass sidebar ${open ? 'open' : ''}`}>
-        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v1.8</small></Link>
+        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v1.9</small></Link>
         {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end title={label}>{({ isActive }) => <>
           {isActive && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ duration: .5, ease: [.32, .72, 0, 1] }} />}
           <Icon size={18} /><span className="label">{label}</span></>}</NavLink>)}
