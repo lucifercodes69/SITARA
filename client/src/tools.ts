@@ -7,7 +7,7 @@ export interface Field {
 }
 export interface Tool {
   id: string; name: string; desc: string; cat: Category; keywords: string
-  kind?: 'process' | 'text' | 'zip' | 'unzip' | 'qr'
+  kind?: 'process' | 'text' | 'zip' | 'unzip' | 'qr' | 'crop' | 'imgmeta' | 'reader' | 'barcode' | 'filesplit' | 'inspect'
   op?: string; accept?: string; formats?: string; multiple?: boolean; fields?: Field[]; popular?: boolean; planned?: boolean
 }
 
@@ -36,8 +36,12 @@ const pages: Field = { key: 'pages', label: 'Pages', type: 'text', placeholder: 
 const office = (id: string, name: string, accept: string) =>
   t({ id, name, desc: `Turn ${accept.split(',')[0].slice(1).toUpperCase()} files into PDF.`, cat: 'document', op: 'office-to-pdf', keywords: `convert office ${accept} pdf`, accept, formats: accept.replace(/\./g, '').toUpperCase(), multiple: true })
 const text = (id: string, name: string, desc: string) => t({ id, name, desc, cat: 'document', kind: 'text', keywords: 'text ' + desc })
-const later = (cat: Category, names: string) => names.split('|').map(name =>
-  t({ id: 'planned-' + name.toLowerCase().replace(/\W+/g, '-'), name, desc: 'Not built yet.', cat, keywords: name, planned: true }))
+const data = (id: string, name: string, desc: string, accept: string, fields: Field[] = []) =>
+  t({ id, name, desc, cat: 'document', op: 'data-' + id, keywords: `convert spreadsheet ${name}`, accept, formats: accept.replace(/\./g, '').toUpperCase(), multiple: true, fields })
+const rowsField: Field = { key: 'rows', label: 'Rows per file (header repeats)', type: 'number', def: '1000' }
+const own = (id: string, name: string, desc: string, cat: Category, kind: Tool['kind'], keywords: string) => t({ id, name, desc, cat, kind, keywords })
+const positions: [string, string][] = [['bottom-center', 'Bottom centre'], ['bottom-right', 'Bottom right'], ['bottom-left', 'Bottom left'], ['top-center', 'Top centre'], ['top-right', 'Top right'], ['top-left', 'Top left']]
+const mm = (key: string, label: string): Field => ({ key, label: `Cut from ${label} (mm)`, type: 'number', def: '0' })
 
 export const TOOLS: Tool[] = [
   pdf('pdf-compress', 'Compress PDF', 'Shrink embedded images and optimize structure.', 'reduce file size smaller optimize', [
@@ -85,11 +89,44 @@ export const TOOLS: Tool[] = [
   t({ id: 'zip-create', name: 'Create ZIP', desc: 'Bundle many files into one archive.', cat: 'archive', kind: 'zip', keywords: 'multiple files compress archive', multiple: true }),
   t({ id: 'zip-extract', name: 'Open ZIP', desc: 'View and extract files from a ZIP.', cat: 'archive', kind: 'unzip', keywords: 'extractor viewer unzip archive', accept: '.zip' }),
   t({ id: 'qr', name: 'QR Code Generator', desc: 'Download as PNG or SVG.', cat: 'code', kind: 'qr', keywords: 'barcode link' }),
-  ...later('pdf', 'PDF to Word|PDF to Excel|PDF to PowerPoint|OCR PDF|Add Page Numbers|Add Watermark|Crop PDF|Add Images to PDF|PDF Metadata Editor|Annotate PDF|Fill PDF Forms'),
-  ...later('image', 'Image Cropper|Image Metadata Viewer'),
-  ...later('document', 'CSV to Excel|Excel to CSV|CSV to PDF|CSV to JSON|JSON to CSV|XML to CSV|Split CSV|Split Excel'),
-  ...later('archive', 'Split Large Files'),
-  ...later('code', 'QR Code Scanner|Barcode Generator|Barcode Reader'),
+  pdf('pdf-to-word', 'PDF to Word', 'Editable .docx, layout approximate.', 'convert docx doc', [], { multiple: true }),
+  pdf('pdf-to-excel', 'PDF to Excel', 'Pull simple tables into .xlsx.', 'convert xlsx table spreadsheet', [], { multiple: true }),
+  pdf('pdf-to-ppt', 'PDF to PowerPoint', 'Each page becomes a slide.', 'convert pptx presentation slides', [], { multiple: true }),
+  pdf('pdf-ocr', 'OCR PDF', 'Make scanned pages searchable (English, Hindi).', 'scan text recognize searchable hindi', [
+    { key: 'lang', label: 'Language in the scan', type: 'select', def: 'eng', options: [['eng', 'English'], ['hin', 'Hindi'], ['eng+hin', 'English + Hindi']] },
+    { key: 'output', label: 'Output', type: 'select', def: 'pdf', options: [['pdf', 'Searchable PDF'], ['txt', 'Text file']] }]),
+  pdf('pdf-numbers', 'Add Page Numbers', 'Number every page.', 'pagination', [
+    { key: 'position', label: 'Position', type: 'select', def: 'bottom-center', options: positions },
+    { key: 'style', label: 'Style', type: 'select', def: 'n', options: [['n', '1'], ['page', 'Page 1'], ['of', '1 of 10']] },
+    { key: 'start', label: 'Start at', type: 'number', def: '1' }, { key: 'size', label: 'Font size', type: 'number', def: '11' }], { multiple: true }),
+  pdf('pdf-watermark', 'Add Watermark', 'Stamp text across every page.', 'stamp confidential', [
+    { key: 'text', label: 'Watermark text', type: 'text', placeholder: 'CONFIDENTIAL' },
+    { key: 'opacity', label: 'Opacity %', type: 'range', def: '25' },
+    { key: 'angle', label: 'Angle', type: 'select', def: '45', options: [['45', 'Diagonal'], ['0', 'Horizontal'], ['90', 'Vertical']] },
+    { key: 'color', label: 'Colour', type: 'select', def: 'gray', options: [['gray', 'Grey'], ['red', 'Red'], ['blue', 'Blue'], ['black', 'Black']] },
+    { key: 'size', label: 'Font size (empty = automatic)', type: 'number' }], { multiple: true }),
+  pdf('pdf-crop', 'Crop PDF', 'Trim margins from every page.', 'trim margins', [mm('top', 'top'), mm('bottom', 'bottom'), mm('left', 'left'), mm('right', 'right')], { multiple: true }),
+  pdf('pdf-add-images', 'Add Images to PDF', 'Place a logo, signature or photo on a page.', 'stamp logo signature insert', [
+    { key: 'page', label: 'Page number', type: 'number', def: '1' },
+    { key: 'position', label: 'Position', type: 'select', def: 'bottom-right', options: [['middle-center', 'Centre'], ...positions] },
+    { key: 'width', label: 'Image width (% of page)', type: 'number', def: '30' }], { multiple: true, accept: '.pdf,.jpg,.jpeg,.png,.webp', formats: 'One PDF + JPG, PNG or WebP images' }),
+  own('pdf-metadata', 'PDF Metadata Editor', 'View, edit or remove title, author and more.', 'pdf', 'inspect', 'properties author title'),
+  own('pdf-fill', 'Fill PDF Forms', 'Fill in the fields of a PDF form.', 'pdf', 'inspect', 'form fields'),
+  own('img-crop', 'Image Cropper', 'Drag to select the part to keep.', 'image', 'crop', 'cut trim'),
+  own('img-meta', 'Image Metadata Viewer', 'See camera, date and location data.', 'image', 'imgmeta', 'exif gps info'),
+  data('csv-to-excel', 'CSV to Excel', 'Turn CSV into .xlsx.', '.csv'),
+  data('excel-to-csv', 'Excel to CSV', 'Each sheet becomes a CSV file.', '.xlsx'),
+  t({ id: 'csv-to-pdf', name: 'CSV to PDF', desc: 'Print a CSV table as PDF.', cat: 'document', op: 'office-to-pdf', keywords: 'convert table', accept: '.csv', formats: 'CSV', multiple: true }),
+  data('csv-to-json', 'CSV to JSON', 'First row becomes the keys.', '.csv'),
+  data('json-to-csv', 'JSON to CSV', 'Flatten a list of records.', '.json'),
+  data('xml-to-csv', 'XML to CSV', 'Repeated elements become rows.', '.xml'),
+  data('split-csv', 'Split CSV', 'Break a large CSV into smaller files.', '.csv', [rowsField]),
+  data('split-excel', 'Split Excel', 'Break large sheets into smaller workbooks.', '.xlsx', [rowsField]),
+  own('split-file', 'Split Large Files', 'Cut any file into numbered parts.', 'archive', 'filesplit', 'parts chunks'),
+  own('qr-scan', 'QR Code Scanner', 'Read a QR code from a picture.', 'code', 'reader', 'decode read'),
+  own('barcode', 'Barcode Generator', 'Code 128 and EAN-13.', 'code', 'barcode', 'code128 ean13'),
+  own('barcode-read', 'Barcode Reader', 'Read a barcode from a picture.', 'code', 'reader', 'decode scan'),
+  t({ id: 'planned-annotate-pdf', name: 'Annotate PDF', desc: 'Not built yet.', cat: 'pdf', keywords: 'highlight draw comment', planned: true }),
 ]
 
 export function search(q: string) {

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { imageOp, imagesToPdf } from './images'
 import { pdfOp } from './pdf'
+import { dataOp } from './data'
 import { UserError, type Upload, type Output } from './util'
 
 const app = express()
@@ -75,6 +76,7 @@ app.post('/api/process/:op', workdir, upload.array('files'), async (req, res, ne
     const result: Output = await slot(() =>
       op === 'images-to-pdf' ? imagesToPdf(files, opts)
       : op.startsWith('img-') ? imageOp(op, files[0], opts)
+      : op.startsWith('data-') ? dataOp(op, files[0], opts)
       : pdfOp(op, files, opts, out))
     res.set({
       'Content-Type': result.type,
