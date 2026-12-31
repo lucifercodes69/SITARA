@@ -102,6 +102,7 @@ kbd { font-size: .7rem; border: 1px solid var(--line); border-radius: 6px; paddi
 .btn.big { padding: .8rem; font-size: .95rem; }
 .btn.ghost { background: none; }
 .hold:active { background: rgba(251,113,133,.3); transition: background .9s linear; }
+.flipping *, .flipping *::before, .flipping *::after { transition: none !important; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: var(--muted); }
 .icon:hover { background: var(--shine); color: var(--text); }

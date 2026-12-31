@@ -52,12 +52,17 @@ export function startCursorEffects() {
 /** Changes theme with a circle that wipes out from the clicked button. */
 export function wipeTheme(next: string, apply: () => void, from: Element) {
   const root = document.documentElement
-  const flip = () => { root.dataset.theme = next; flushSync(apply) }
+  // Colours switch at once: letting every element fade its own colour makes the change drag.
+  const flip = () => {
+    root.classList.add('flipping'); root.dataset.theme = next; flushSync(apply)
+    getComputedStyle(root).color // apply the new colours while transitions are still off
+    setTimeout(() => root.classList.remove('flipping'), 0)
+  }
   if (!document.startViewTransition || calm()) return flip()
   const r = from.getBoundingClientRect()
   const x = r.left + r.width / 2, y = r.top + r.height / 2
   const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
   document.startViewTransition(flip).ready.then(() => root.animate(
     { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
-    { duration: 950, easing: 'cubic-bezier(.65, 0, .35, 1)', pseudoElement: '::view-transition-new(root)' }))
+    { duration: 480, easing: 'cubic-bezier(.22, .7, .3, 1)', pseudoElement: '::view-transition-new(root)' }))
 }
