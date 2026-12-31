@@ -12,9 +12,11 @@ function Shot($name) {
 }
 function Press { [void]$shell.AppActivate('SITARA Setup'); Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
 Start-Process $Setup -ArgumentList '/CURRENTUSER'
-Start-Sleep 12; Shot '1-welcome'
+# The large file takes a while to open; wait for the window itself.
+for ($i = 0; $i -lt 90; $i++) { Start-Sleep 2; if (Get-Process | Where-Object MainWindowTitle -like 'SITARA Setup*') { break } }
+Start-Sleep 5; Shot '1-welcome'
 Press; Start-Sleep 4; Shot '2-tools'
-Press; Start-Sleep 6; Shot '3-installing'
+Press; Start-Sleep 3; Shot '3-installing'
 for ($i = 0; $i -lt 60; $i++) { Start-Sleep 5; if (Test-Path "$env:LOCALAPPDATA\Programs\SITARA\unins000.exe") { break } }
 Start-Sleep 10; [void]$shell.AppActivate('SITARA Setup'); Start-Sleep 1; Shot '4-complete'
 Get-Process SITARA-Setup* -ErrorAction SilentlyContinue | Stop-Process -Force
