@@ -1,7 +1,8 @@
-# MultiTools v2.1
+# MultiTools v2.2
 
 ## Changes
 
+- **v2.2**: Silver and Black theme for the website.
 - **v2.1**: the website can be installed as an app from the browser address bar.
 - **v2.0**: Windows desktop app with all engines included; works offline.
 - **v1.9**: Annotate PDF (highlight, text, draw, box, line, arrow).

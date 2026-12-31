@@ -164,7 +164,7 @@ function Layout() {
       <button className="glass burger" aria-label="Open menu" onClick={() => setOpen(true)}><Menu /></button>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <nav className={`glass sidebar ${open ? 'open' : ''}`}>
-        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v2.1</small></Link>
+        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v2.2</small></Link>
         {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end title={label}>{({ isActive }) => <>
           {isActive && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ duration: .5, ease: [.32, .72, 0, 1] }} />}
           <Icon size={18} /><span className="label">{label}</span></>}</NavLink>)}
