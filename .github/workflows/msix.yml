@@ -1,0 +1,127 @@
+name: Store package (MSIX)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['msix/**', '.github/workflows/msix.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build website
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install engines
+        run: |
+          choco install -y --no-progress ghostscript qpdf libreoffice-fresh tesseract
+          choco upgrade -y --no-progress innosetup
+
+      - name: Collect engines
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Find-Exe($name, $roots) {
+            $hit = Get-ChildItem -Path $roots -Filter $name -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $hit) { throw "$name not found" }
+            $hit.Directory
+          }
+          $gs = Find-Exe gswin64c.exe 'C:\Program Files\gs'
+          $qpdf = Find-Exe qpdf.exe @('C:\Program Files\qpdf*', 'C:\ProgramData\chocolatey\lib\qpdf')
+          $lo = 'C:\Program Files\LibreOffice'
+          $tess = 'C:\Program Files\Tesseract-OCR'
+          $out = 'desktop\engines'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item $gs.Parent.FullName "$out\gs" -Recurse
+          Copy-Item $qpdf.Parent.FullName "$out\qpdf" -Recurse
+          Copy-Item $lo "$out\libreoffice" -Recurse
+          Copy-Item $tess "$out\tesseract" -Recurse
+          foreach ($extra in 'gs\doc', 'gs\examples', 'libreoffice\help', 'libreoffice\readmes', 'libreoffice\share\gallery', 'libreoffice\share\template', 'tesseract\doc') {
+            Remove-Item "$out\$extra" -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          # Parts that headless conversion does not use.
+          $lo = "$out\libreoffice"
+          foreach ($part in "$lo\share\extensions\dict-*", "$lo\share\extensions\wiki-publisher", "$lo\share\extensions\nlpsolver", "$lo\program\python-core-*", "$lo\program\classes", "$out\qpdf\lib", "$out\qpdf\include", "$out\qpdf\share") {
+            Remove-Item $part -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          Get-ChildItem "$lo\share\config\images_*.zip" | Where-Object Name -ne 'images_colibre.zip' | Remove-Item -Force
+          Get-ChildItem "$out\tesseract\*.exe" | Where-Object Name -ne 'tesseract.exe' | Remove-Item -Force
+          foreach ($lang in 'eng', 'hin') {
+            Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_fast/raw/main/$lang.traineddata" -OutFile "$out\tesseract\tessdata\$lang.traineddata"
+          }
+          # Visual C++ runtime, for PCs that do not have it.
+          foreach ($bin in 'gs\bin', 'qpdf\bin', 'tesseract', 'libreoffice\program') {
+            foreach ($dll in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') {
+              if (-not (Test-Path "$out\$bin\$dll")) { Copy-Item "$env:WINDIR\System32\$dll" "$out\$bin" }
+            }
+          }
+
+      - name: Build app
+        working-directory: desktop
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund
+          npm run dist
+          rm -f release/win-unpacked/dxcompiler.dll release/win-unpacked/dxil.dll
+
+      - name: Make the MSIX package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdk = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object FullName | Select-Object -Last 1).DirectoryName
+          "SDK=$sdk" >> $env:GITHUB_ENV
+          $version = node -p "require('./desktop/package.json').version"
+          "VERSION=$version" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory -Force layout, out | Out-Null
+          Copy-Item desktop\release\win-unpacked layout\app -Recurse
+          Copy-Item msix\Assets layout\Assets -Recurse
+          (Get-Content msix\AppxManifest.xml -Raw).Replace('Version="VERSION"', "Version=`"$version.0`"") | Set-Content layout\AppxManifest.xml -Encoding utf8
+          & "$sdk\makepri.exe" createconfig /cf priconfig.xml /dq en-US /o
+          if ($LASTEXITCODE) { throw 'makepri config failed' }
+          # One resources.pri for every icon size.
+          (Get-Content priconfig.xml -Raw) -replace '(?s)<packaging>.*?</packaging>', '' | Set-Content priconfig.xml
+          & "$sdk\makepri.exe" new /pr layout /cf priconfig.xml /mn layout\AppxManifest.xml /of layout\resources.pri /o
+          if ($LASTEXITCODE) { throw 'makepri failed' }
+          & "$sdk\makeappx.exe" pack /d layout /p "out\SITARA-$version.msix" /o | Select-Object -Last 3
+          if ($LASTEXITCODE) { throw 'makeappx failed' }
+          "Package size: {0:N0} MB" -f ((Get-Item "out\SITARA-$version.msix").Length / 1MB)
+
+      - name: Install the package and test it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # A throwaway certificate for this test only. The Store signs the real one.
+          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=69FD9C12-A765-4C3A-9921-2DA4ED1875DD' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath test.cer | Out-Null
+          Import-Certificate -FilePath test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Copy-Item "out\SITARA-$env:VERSION.msix" test.msix
+          & "$env:SDK\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint test.msix
+          if ($LASTEXITCODE) { throw 'Signing the test copy failed' }
+          Add-AppxPackage test.msix
+          $pkg = Get-AppxPackage GODSYKIC.SITARA
+          if (-not $pkg) { throw 'The package did not install' }
+          cd desktop
+          npm install --no-save --no-audit --no-fund playwright@1
+          node smoke.js "$($pkg.InstallLocation)\app\SITARA.exe"
+          if ($LASTEXITCODE) { throw 'The installed package failed its test' }
+
+      - name: Publish the package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="msix-v$VERSION"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --latest=false --title "SITARA $VERSION Store package" --notes "Unsigned MSIX for upload to Microsoft Partner Center. It will not install by double-clicking."
+          gh release upload "$tag" "out/SITARA-$VERSION.msix" --clobber
