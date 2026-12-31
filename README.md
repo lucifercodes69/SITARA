@@ -1,9 +1,10 @@
-# SITARA v2.4
+# SITARA v2.5
 
 Website: https://sitara-tools.netlify.app
 
 ## Changes
 
+- **v2.5**: website logo and icons without a background.
 - **v2.4**: Windows app renamed to SITARA, smaller, with a new dark installer where you choose the parts.
 - **v2.3**: the website is now called SITARA, with its new logo.
 - **v2.2**: Silver and Black theme for the website.

@@ -167,7 +167,7 @@ function Layout() {
         <Link to="/" className="brand" aria-label="SITARA home">
           <img className="mark on-dark" src="/mark-dark.png" alt="" /><img className="mark on-light" src="/mark-light.png" alt="" />
           <img className="label word on-dark" src="/word-dark.png" alt="SITARA" /><img className="label word on-light" src="/word-light.png" alt="SITARA" />
-          <small className="label muted">v2.4</small></Link>
+          <small className="label muted">v2.5</small></Link>
         {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end title={label}>{({ isActive }) => <>
           {isActive && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ duration: .5, ease: [.32, .72, 0, 1] }} />}
           <Icon size={18} /><span className="label">{label}</span></>}</NavLink>)}
