@@ -1,6 +1,6 @@
 // Keeps a copy of the website so the installed app still opens without internet.
 // File processing requests (POST, other servers) are never touched.
-const CACHE = 'multitools-v2'
+const CACHE = 'sitara-v3'
 
 self.addEventListener('install', e => {
   self.skipWaiting()

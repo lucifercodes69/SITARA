@@ -1,7 +1,8 @@
-# MultiTools v2.2
+# SITARA v2.3
 
 ## Changes
 
+- **v2.3**: the website is now called SITARA, with its new logo.
 - **v2.2**: Silver and Black theme for the website.
 - **v2.1**: the website can be installed as an app from the browser address bar.
 - **v2.0**: Windows desktop app with all engines included; works offline.

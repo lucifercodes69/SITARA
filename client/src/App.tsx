@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, Link, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
-import { LayoutDashboard, Grid3x3, FileText, Image, Files, Archive, QrCode, History, Bookmark, Heart, Settings, Menu, PanelLeftClose, Search, X, Sun, Moon, Layers, Minimize2, Plus } from 'lucide-react'
+import { LayoutDashboard, Grid3x3, FileText, Image, Files, Archive, QrCode, History, Bookmark, Heart, Settings, Menu, PanelLeftClose, Search, X, Sun, Moon, Minimize2, Plus } from 'lucide-react'
 import Workspace from './pages/Workspace'
 import { TextTool, ZipCreate, ZipExtract, Qr } from './pages/LocalTools'
 import { TOOLS, CATEGORIES, search, type Tool, type Category } from './tools'
@@ -164,12 +164,15 @@ function Layout() {
       <button className="glass burger" aria-label="Open menu" onClick={() => setOpen(true)}><Menu /></button>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <nav className={`glass sidebar ${open ? 'open' : ''}`}>
-        <Link to="/" className="brand"><span className="tile"><Layers size={20} /></span><span className="label">MultiTools</span><small className="label muted">v2.2</small></Link>
+        <Link to="/" className="brand" aria-label="SITARA home">
+          <img className="mark on-dark" src="/mark-dark.png" alt="" /><img className="mark on-light" src="/mark-light.png" alt="" />
+          <img className="label word on-dark" src="/word-dark.png" alt="SITARA" /><img className="label word on-light" src="/word-light.png" alt="SITARA" />
+          <small className="label muted">v2.3</small></Link>
         {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end title={label}>{({ isActive }) => <>
           {isActive && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ duration: .5, ease: [.32, .72, 0, 1] }} />}
           <Icon size={18} /><span className="label">{label}</span></>}</NavLink>)}
         <div className="bottom">
-          <button className="collapse" onClick={() => setCollapsed(v => !v)} title="Collapse sidebar"><PanelLeftClose size={18} /><span className="label">Collapse</span></button>
+          <button className="side-toggle" onClick={() => setCollapsed(v => !v)} title="Collapse sidebar"><PanelLeftClose size={18} /><span className="label">Collapse</span></button>
         </div>
       </nav>
       <button className="glass theme-orb" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>
