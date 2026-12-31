@@ -23,7 +23,7 @@ const { _electron } = require('playwright')
     canvas.width = 1400; canvas.height = 500
     const g = canvas.getContext('2d')
     g.fillStyle = '#fff'; g.fillRect(0, 0, 1400, 500)
-    g.fillStyle = '#000'; g.font = 'bold 110px Arial'; g.fillText('HELLO MULTITOOLS', 80, 280)
+    g.fillStyle = '#000'; g.font = 'bold 110px Arial'; g.fillText('HELLO SITARA', 80, 280)
     const png = await new Promise(r => canvas.toBlob(r, 'image/png'))
 
     await run('img-compress', [[png, 'a.png']])
@@ -37,7 +37,12 @@ const { _electron } = require('playwright')
     results.push({ op: 'ocr reads the text', ok: /HELLO/i.test(text), bytes: text.length, error: text })
     await run('pdf-ocr', [pdf], { lang: 'eng+hin' })
     await run('office-to-pdf', [[new Blob(['id,name\n007,Asha\n']), 't.csv']])
-    await run('pdf-to-word', [pdf])
+    const docx = await run('pdf-to-word', [pdf])
+    await run('office-to-pdf', [[docx, 'w.docx']])
+    await run('pdf-to-ppt', [pdf])
+    const [sheet] = [await run('data-csv-to-excel', [[new Blob(['id,name\n007,Asha\n']), 't.csv']])]
+    await run('office-to-pdf', [[sheet, 's.xlsx']])
+    await run('pdf-to-excel', [[await run('office-to-pdf', [[new Blob(['id,name\n1,Asha\n']), 'u.csv']]), 'u.pdf']])
     return results
   })
 

@@ -9,7 +9,8 @@ await build({
   outfile: path.join(here, 'server/server.mjs'),
   bundle: true, platform: 'node', format: 'esm', target: 'node22',
   external: ['sharp', 'pdfjs-dist'], // installed in desktop/node_modules
-  banner: { js: "import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; const require = createRequire(import.meta.url); const __filename = fileURLToPath(import.meta.url); const __dirname = fileURLToPath(new URL('.', import.meta.url));" },
+  // pdf.js takes Electron's helper process for a browser and then fails; hiding the type fixes PDF to Excel.
+  banner: { js: "if (process.versions.electron) Object.defineProperty(process, 'type', { value: undefined, configurable: true }); import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; const require = createRequire(import.meta.url); const __filename = fileURLToPath(import.meta.url); const __dirname = fileURLToPath(new URL('.', import.meta.url));" },
   logLevel: 'warning',
 })
 await rm(path.join(here, 'client'), { recursive: true, force: true })

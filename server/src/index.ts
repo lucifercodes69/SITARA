@@ -109,7 +109,7 @@ const port = Number(process.env.PORT ?? 3001)
 const server = app.listen(port, process.env.HOST ?? '127.0.0.1')
 server.on('listening', () => {
   const actual = (server.address() as { port: number }).port
-  console.log(`MultiTools on http://localhost:${actual}`)
+  console.log(`SITARA on http://localhost:${actual}`)
   ;(process as any).parentPort?.postMessage({ port: actual })
 })
 // If the desktop app's preferred port is taken, take any free one.

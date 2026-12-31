@@ -26,7 +26,7 @@ export function run(cmd: string, args: string[], okCodes = [0]) {
   return new Promise<{ code: number; stdout: string }>((resolve, reject) => {
     execFile(BIN[cmd] ?? cmd, args, { timeout: Number(process.env.CMD_TIMEOUT_MS ?? 180_000), maxBuffer: 20 * 1024 * 1024 }, (err: any, stdout, stderr) => {
       const code = err ? (typeof err.code === 'number' ? err.code : -1) : 0
-      if (err?.code === 'ENOENT') return reject(new UserError(`"${cmd}" is not installed on the server.`))
+      if (err?.code === 'ENOENT') return reject(new UserError(process.env.APP_TOKEN ? 'This part is not installed. Run SITARA setup again and tick it.' : `"${cmd}" is not installed on the server.`))
       if (err?.killed) return reject(new UserError('Processing took too long and was stopped.'))
       if (!okCodes.includes(code)) { console.error(cmd, stderr); return reject(new UserError('The file could not be processed. It may be damaged or password-protected.')) }
       resolve({ code, stdout })

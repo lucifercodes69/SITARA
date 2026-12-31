@@ -52,7 +52,7 @@ if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
   app.whenReady().then(() => { Menu.setApplicationMenu(null); return createWindow() })
-    .catch(e => { dialog.showErrorBox('MultiTools could not start', e.message); app.quit() })
+    .catch(e => { dialog.showErrorBox('SITARA could not start', e.message); app.quit() })
   app.on('window-all-closed', () => app.quit())
   app.on('will-quit', () => server?.kill())
 }

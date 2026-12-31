@@ -1,22 +1,51 @@
 {
-  "name": "multitools-desktop",
-  "productName": "MultiTools",
-  "version": "2.0.0",
+  "name": "sitara-desktop",
+  "productName": "SITARA",
+  "version": "2.4.0",
   "description": "Offline file and document tools",
   "author": "Ashish Mishra",
   "private": true,
   "main": "main.cjs",
-  "scripts": { "start": "node build.mjs && electron .", "dist": "node build.mjs && electron-builder --win nsis --publish never" },
-  "dependencies": { "sharp": "0.35.6", "pdfjs-dist": "6.5.438" },
-  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0", "esbuild": "0.28.2" },
+  "scripts": {
+    "start": "node build.mjs && electron .",
+    "dist": "node build.mjs && electron-builder --win dir --publish never"
+  },
+  "dependencies": {
+    "sharp": "0.35.6",
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2"
+  },
   "build": {
-    "appId": "com.lucifercodes.multitools",
-    "files": ["main.cjs", "server/**", "client/**", "package.json"],
-    "extraResources": [{ "from": "engines", "to": "engines" }],
+    "appId": "com.lucifercodes.sitara",
+    "files": [
+      "main.cjs",
+      "server/**",
+      "client/**",
+      "package.json",
+      "!**/node_modules/pdfjs-dist/{web,build,types,image_decoders}/**",
+      "!**/*.{map,d.ts}"
+    ],
+    "extraResources": [
+      {
+        "from": "engines",
+        "to": "engines"
+      }
+    ],
     "asar": false,
     "npmRebuild": false,
-    "directories": { "output": "release" },
-    "win": { "icon": "icon.png", "target": "nsis" },
-    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "artifactName": "MultiTools-Setup-${version}.${ext}" }
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "icon": "sitara.ico",
+      "target": "dir"
+    },
+    "electronLanguages": [
+      "en-US"
+    ]
   }
 }

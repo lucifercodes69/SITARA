@@ -25,7 +25,9 @@ jobs:
           npm run build
 
       - name: Install engines
-        run: choco install -y --no-progress ghostscript qpdf libreoffice-fresh tesseract
+        run: |
+          choco install -y --no-progress ghostscript qpdf libreoffice-fresh tesseract
+          choco upgrade -y --no-progress innosetup
 
       - name: Collect engines
         shell: pwsh
@@ -49,6 +51,13 @@ jobs:
           foreach ($extra in 'gs\doc', 'gs\examples', 'libreoffice\help', 'libreoffice\readmes', 'libreoffice\share\gallery', 'libreoffice\share\template', 'tesseract\doc') {
             Remove-Item "$out\$extra" -Recurse -Force -ErrorAction SilentlyContinue
           }
+          # Parts that headless conversion does not use.
+          $lo = "$out\libreoffice"
+          foreach ($part in "$lo\share\extensions\dict-*", "$lo\share\extensions\wiki-publisher", "$lo\share\extensions\nlpsolver", "$lo\program\python-core-*", "$lo\program\classes", "$out\qpdf\lib", "$out\qpdf\include", "$out\qpdf\share") {
+            Remove-Item $part -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          Get-ChildItem "$lo\share\config\images_*.zip" | Where-Object Name -ne 'images_colibre.zip' | Remove-Item -Force
+          Get-ChildItem "$out\tesseract\*.exe" | Where-Object Name -ne 'tesseract.exe' | Remove-Item -Force
           foreach ($lang in 'eng', 'hin') {
             Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_fast/raw/main/$lang.traineddata" -OutFile "$out\tesseract\tessdata\$lang.traineddata"
           }
@@ -59,18 +68,49 @@ jobs:
             }
           }
 
-      - name: Build installer
-        working-directory: desktop
-        run: |
-          npm install --no-audit --no-fund
-          npm run dist
-
-      - name: Test the packaged app
+      - name: Build app
         working-directory: desktop
         shell: bash
         run: |
+          npm ci --no-audit --no-fund
+          npm run dist
+          rm -f release/win-unpacked/dxcompiler.dll release/win-unpacked/dxil.dll
+
+      - name: Build installer
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DAppVersion=$version" installer\sitara.iss
+          if ($LASTEXITCODE) { throw 'Installer build failed' }
+
+      - name: Pictures of the installer
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $setup = (Get-Item release\SITARA-Setup-*.exe).FullName
+          ./installer/screens.ps1 -Setup $setup -Out release\screens
+
+      - name: Publish pictures
+        working-directory: desktop
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view installer-preview >/dev/null 2>&1 || gh release create installer-preview --prerelease --title "Installer preview" --notes "Screenshots of the latest installer build."
+          gh release upload installer-preview release/screens/*.png --clobber
+
+      - name: Install silently and test the installed app
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $setup = (Get-Item release\SITARA-Setup-*.exe).FullName
+          $dir = "$env:RUNNER_TEMP\sitara"
+          Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/CURRENTUSER', "/DIR=$dir" -Wait
           npm install --no-save --no-audit --no-fund playwright@1
-          node smoke.js release/win-unpacked/MultiTools.exe
+          node smoke.js "$dir\SITARA.exe"
+          if ($LASTEXITCODE) { throw 'The installed app failed its test' }
+          "Installed size: {0:N0} MB" -f ((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
 
       - name: Publish release
         working-directory: desktop
@@ -78,10 +118,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="desktop-v$(node -p "require('./package.json').version")"
-          installer=$(ls release/MultiTools-Setup-*.exe)
+          tag="sitara-v$(node -p "require('./package.json').version")"
+          installer=$(ls release/SITARA-Setup-*.exe)
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$installer" --clobber
           else
-            gh release create "$tag" "$installer" --title "MultiTools for Windows ${tag#desktop-v}" --notes "Offline Windows app. Download the .exe and run it."
+            gh release create "$tag" "$installer" --latest --title "SITARA for Windows ${tag#sitara-v}" --notes "Offline Windows app. Download the .exe and run it."
           fi

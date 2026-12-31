@@ -1,7 +1,8 @@
-# SITARA v2.3
+# SITARA v2.4
 
 ## Changes
 
+- **v2.4**: Windows app renamed to SITARA, smaller, with a new dark installer where you choose the parts.
 - **v2.3**: the website is now called SITARA, with its new logo.
 - **v2.2**: Silver and Black theme for the website.
 - **v2.1**: the website can be installed as an app from the browser address bar.
@@ -43,7 +44,7 @@ For development, run `npm run dev:server` and `npm run dev:client` in two termin
 
 ## Windows desktop app
 
-The installer is built by GitHub Actions (`.github/workflows/desktop.yml`) and published under Releases. It runs the same server inside the app, bundles Ghostscript, qpdf, Tesseract and LibreOffice, and needs no internet. Ghostscript is AGPL licensed: check its terms before giving the installer to other people.
+The installer is built by GitHub Actions (`.github/workflows/desktop.yml`) with Inno Setup (`desktop/installer`) and published under Releases. It runs the same server inside the app, bundles Ghostscript, qpdf, Tesseract and LibreOffice (each optional except qpdf), and needs no internet. Ghostscript is AGPL licensed: check its terms before giving the installer to other people.
 
 ## Settings
 
