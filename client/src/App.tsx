@@ -165,7 +165,7 @@ function Layout() {
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <nav className={`glass sidebar ${open ? 'open' : ''}`}>
         <Link to="/" className="brand" aria-label="SITARA home">
-          <img className="mark on-dark" src="/mark-dark.png" alt="" /><img className="mark on-light" src="/mark-light.png" alt="" />
+          <img className="mark" src="/mark.png" alt="" />
           <span className="label word">SITARA</span>
           <small className="label muted">v2.7</small></Link>
         {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end title={label}>{({ isActive }) => <>
