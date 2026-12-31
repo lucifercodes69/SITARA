@@ -102,20 +102,28 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          # A throwaway certificate for this test only. The Store signs the real one.
-          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=69FD9C12-A765-4C3A-9921-2DA4ED1875DD' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-          Export-Certificate -Cert $cert -FilePath test.cer | Out-Null
-          Import-Certificate -FilePath test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-          Copy-Item "out\SITARA-$env:VERSION.msix" test.msix
-          & "$env:SDK\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint test.msix
-          if ($LASTEXITCODE) { throw 'Signing the test copy failed' }
-          Add-AppxPackage test.msix
+          # The Store signs the real package. Here its contents are unpacked and registered with Windows.
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1 | Out-Null
+          & "$env:SDK\makeappx.exe" unpack /p "out\SITARA-$env:VERSION.msix" /d unpacked /o | Select-Object -Last 3
+          if ($LASTEXITCODE) { throw 'Unpacking the package failed' }
+          Add-AppxPackage -Register "$PWD\unpacked\AppxManifest.xml"
           $pkg = Get-AppxPackage GODSYKIC.SITARA
-          if (-not $pkg) { throw 'The package did not install' }
+          if (-not $pkg) { throw 'The package did not register' }
+          # Start it the way the Start menu does, then take a picture for the icon.
+          Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!SITARA"
+          Start-Sleep 25
+          if (-not (Get-Process SITARA -ErrorAction SilentlyContinue)) { throw 'The app did not start from its Store entry' }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("$PWD\out\store-app.png")
+          Stop-Process -Name SITARA -Force
+          Start-Sleep 3
           cd desktop
           npm install --no-save --no-audit --no-fund playwright@1
           node smoke.js "$($pkg.InstallLocation)\app\SITARA.exe"
-          if ($LASTEXITCODE) { throw 'The installed package failed its test' }
+          if ($LASTEXITCODE) { throw 'The registered package failed its test' }
 
       - name: Publish the package
         shell: bash
@@ -124,4 +132,4 @@ jobs:
         run: |
           tag="msix-v$VERSION"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --latest=false --title "SITARA $VERSION Store package" --notes "Unsigned MSIX for upload to Microsoft Partner Center. It will not install by double-clicking."
-          gh release upload "$tag" "out/SITARA-$VERSION.msix" --clobber
+          gh release upload "$tag" "out/SITARA-$VERSION.msix" out/store-app.png --clobber
