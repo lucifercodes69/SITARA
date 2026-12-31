@@ -1,7 +1,7 @@
 {
   "name": "sitara-desktop",
   "productName": "SITARA",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Offline file and document tools",
   "author": "Ashish Mishra",
   "private": true,

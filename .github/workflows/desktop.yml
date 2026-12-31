@@ -103,6 +103,8 @@ jobs:
       - name: Install silently and test the installed app
         working-directory: desktop
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $setup = (Get-Item release\SITARA-Setup-*.exe).FullName
           $dir = "$env:RUNNER_TEMP\sitara"
@@ -110,6 +112,17 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1
           node smoke.js "$dir\SITARA.exe"
           if ($LASTEXITCODE) { throw 'The installed app failed its test' }
+          # Picture of the running app, to check its icon on the taskbar.
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Force release\shots-app | Out-Null
+          $app = Start-Process "$dir\SITARA.exe" -PassThru
+          Start-Sleep 15
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("$PWD\release\shots-app\5-taskbar.png")
+          Stop-Process -Name SITARA -Force -ErrorAction SilentlyContinue
+          gh release upload installer-preview release\shots-app\5-taskbar.png --clobber
           "Installed size: {0:N0} MB" -f ((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
 
       - name: Publish release
