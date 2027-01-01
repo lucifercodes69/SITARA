@@ -58,3 +58,9 @@ On Windows, custom executable paths can also be configured using:
 npm install
 npm run build
 npm start
+
+## License and branding
+
+The source code is licensed under the [GNU AGPL-3.0](LICENSE).
+
+The **SITARA** name and logo belong to Ashish Mishra and are **not** covered by that license. Do not use them for your own or a modified version without written permission. Third-party components keep their own licenses.
