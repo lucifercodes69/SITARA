@@ -86,6 +86,8 @@ jobs:
           "VERSION=$version" >> $env:GITHUB_ENV
           New-Item -ItemType Directory -Force layout, out | Out-Null
           Copy-Item desktop\release\win-unpacked layout\app -Recurse
+          # Ghostscript's uninstaller cannot be signed (0x800700C1), which makes the Store reject the package. Not needed in MSIX.
+          Get-ChildItem layout\app -Recurse -File -Filter 'uninst*.exe' | Remove-Item -Force
           Copy-Item msix\Assets layout\Assets -Recurse
           (Get-Content msix\AppxManifest.xml -Raw).Replace('Version="VERSION"', "Version=`"$version.0`"") | Set-Content layout\AppxManifest.xml -Encoding utf8
           & "$sdk\makepri.exe" createconfig /cf priconfig.xml /dq en-US /o
@@ -102,13 +104,16 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          # The Store signs the real package. Here its contents are unpacked and registered with Windows.
-          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1 | Out-Null
-          & "$env:SDK\makeappx.exe" unpack /p "out\SITARA-$env:VERSION.msix" /d unpacked /o | Select-Object -Last 3
-          if ($LASTEXITCODE) { throw 'Unpacking the package failed' }
-          Add-AppxPackage -Register "$PWD\unpacked\AppxManifest.xml"
+          # Sign a copy with a throwaway certificate, as the Store will sign the real one. This must succeed.
+          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=69FD9C12-A765-4C3A-9921-2DA4ED1875DD' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath test.cer | Out-Null
+          Import-Certificate -FilePath test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Copy-Item "out\SITARA-$env:VERSION.msix" test.msix
+          & "$env:SDK\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint test.msix
+          if ($LASTEXITCODE) { throw 'The package cannot be signed' }
+          Add-AppxPackage test.msix
           $pkg = Get-AppxPackage GODSYKIC.SITARA
-          if (-not $pkg) { throw 'The package did not register' }
+          if (-not $pkg) { throw 'The package did not install' }
           # Start it the way the Start menu does, then take a picture for the icon.
           Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!SITARA"
           Start-Sleep 25
@@ -123,7 +128,7 @@ jobs:
           cd desktop
           npm install --no-save --no-audit --no-fund playwright@1
           node smoke.js "$($pkg.InstallLocation)\app\SITARA.exe"
-          if ($LASTEXITCODE) { throw 'The registered package failed its test' }
+          if ($LASTEXITCODE) { throw 'The installed package failed its test' }
 
       - name: Publish the package
         shell: bash
